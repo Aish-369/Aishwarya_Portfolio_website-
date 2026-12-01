@@ -23,11 +23,18 @@ test('all referenced local images exist in the source tree', () => {
   const html = read('src/index.html') + read('src/privacy.html') + read('src/404.html');
   for (const [, src] of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
     if (/^(https?:|data:)/i.test(src)) continue;
-    const file = src.startsWith('images/')
-      ? path.join(root, 'src', src)
+    const file = src.startsWith('/images/')
+      ? path.join(root, 'src', src.slice(1))
       : path.join(root, 'src', 'static', src);
     assert.ok(fs.existsSync(file), 'Missing local image: ' + src);
   }
+});
+
+test('Netlify publishes the production build output', () => {
+  const config = read('netlify.toml');
+  assert.match(config, /^\[build\]/m);
+  assert.match(config, /^\s*command\s*=\s*["']npm run build["']/m);
+  assert.match(config, /^\s*publish\s*=\s*["']dist["']/m);
 });
 
 test('new-tab external links use noopener protection', () => {
@@ -93,6 +100,10 @@ test('portfolio images have alt text and lazy loading', () => {
   assert.ok(tags.length > 0, 'Expected portfolio images');
   for (const tag of tags) {
     assert.match(tag, /alt=["'][^"']+["']/i, 'Every image needs alt text');
+    assert.match(tag, /loading=["'](?:lazy|eager)["']/i, 'Images need an explicit loading strategy');
+  }
+  assert.match(tags[0], /loading=["']eager["'][^>]*fetchpriority=["']high["']/i, 'The above-the-fold profile image should be prioritized');
+  for (const tag of tags.slice(1)) {
     assert.match(tag, /loading=["']lazy["']/i, 'Off-screen images should load lazily');
   }
 });
@@ -107,9 +118,9 @@ test('Lighthouse accessibility findings stay fixed without changing layout', () 
 
 test('large portfolio images declare intrinsic dimensions', () => {
   const html = read('src/index.html');
-  assert.match(html, /src=["']images\/aishhh\.png["'][^>]*width=["']1254["'][^>]*height=["']1254["']/);
-  assert.match(html, /src=["']images\/soultalk_app\.png["'][^>]*width=["']1149["'][^>]*height=["']1369["']/);
-  assert.match(html, /src=["']images\/trophy\.jpeg["'][^>]*width=["']1200["'][^>]*height=["']1600["']/);
+  assert.match(html, /src=["']\/images\/aishhh\.png["'][^>]*width=["']1254["'][^>]*height=["']1254["']/);
+  assert.match(html, /src=["']\/images\/soultalk_app\.png["'][^>]*width=["']1149["'][^>]*height=["']1369["']/);
+  assert.match(html, /src=["']\/images\/trophy\.jpeg["'][^>]*width=["']1200["'][^>]*height=["']1600["']/);
 });
 
 test('privacy policy matches the current email-app contact flow', () => {

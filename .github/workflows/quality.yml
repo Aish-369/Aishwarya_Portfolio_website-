@@ -45,4 +45,9 @@ jobs:
           test -s dist/assets/js/main.js
           test -s dist/sitemap.xml
           test -s dist/build-info.txt
+          test -s dist/images/aishhh.png
+          test -s dist/images/soultalk_app.png
+          test -s dist/images/trophy.jpeg
+          test -s dist/images/wolfie.png
+          test -s dist/images/wolfie2.png
           grep -F '<link rel="canonical" href="https://pawaraishwarya.netlify.app/">' dist/index.html
