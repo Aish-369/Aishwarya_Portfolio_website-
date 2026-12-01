@@ -136,6 +136,8 @@ test('Netlify production builds derive canonical metadata from the primary site 
   assert.match(build, /process\.env\.CONTEXT === 'production'/);
   assert.match(build, /process\.env\.URL/);
   assert.match(build, /process\.env\.SITE_URL/);
+  assert.match(build, /process\.env\.COMMIT_REF/);
+  assert.match(build, /build-info\.txt/);
 });
 
 test('GitHub API origin is allowed by every deployed Content Security Policy', () => {

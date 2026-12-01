@@ -79,4 +79,7 @@ if (SITE) {
   );
 }
 
+const buildRef = process.env.COMMIT_REF || process.env.GITHUB_SHA || 'local';
+fs.writeFileSync(path.join(dist, 'build-info.txt'), buildRef + '\n');
+
 console.log('dist/ ready' + (SITE ? ` for ${SITE}` : ' (no SITE_URL set: canonical/sitemap skipped)'));
