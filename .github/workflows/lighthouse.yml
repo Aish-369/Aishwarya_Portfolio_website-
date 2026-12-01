@@ -33,17 +33,18 @@ jobs:
       - name: Install Chrome
         uses: browser-actions/setup-chrome@v1
 
-      - name: Wait for production website
+      - name: Wait for the exact production commit
         run: |
-          for attempt in {1..18}; do
-            if curl --fail --silent --output /dev/null "$SITE_URL"; then
-              echo "Production site is responding."
+          for attempt in {1..36}; do
+            deployed_ref="$(curl --fail --silent "$SITE_URL/build-info.txt" | tr -d '\r\n' || true)"
+            if [ "$deployed_ref" = "$GITHUB_SHA" ]; then
+              echo "Production is serving commit $GITHUB_SHA."
               exit 0
             fi
-            echo "Site not ready yet (attempt $attempt/18)."
+            echo "Waiting for production commit $GITHUB_SHA (currently ${deployed_ref:-not available}, attempt $attempt/36)."
             sleep 10
           done
-          echo "Production site did not become reachable."
+          echo "Production did not deploy the commit being audited."
           exit 1
 
       - name: Run mobile Lighthouse audit
