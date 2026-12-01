@@ -48,7 +48,7 @@ test('contact form fields match the JavaScript submission contract', () => {
   const html = read('src/index.html');
   const js = read('src/js/main.js');
   for (const name of ['name', 'email', 'project', 'message', 'website']) {
-    assert.match(html, new RegExp(\`name=["']\${name}["']\`));
+    assert.match(html, new RegExp("name=[\"']" + name + "[\"']"));
     assert.ok(js.includes("fd.get('" + name + "')"), 'main.js must read ' + name);
   }
   assert.match(html, /id=["']form-status["']/);
