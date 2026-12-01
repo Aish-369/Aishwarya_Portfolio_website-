@@ -39,7 +39,7 @@ for (const page of ['index.html', 'privacy.html', '404.html']) {
 // JS
 fs.copyFileSync(path.join(src, 'js', 'main.js'), path.join(dist, 'assets', 'js', 'main.js'));
 
-// Images (put aishhh.png, soultlk_app.png, trophy.png, wolfie.png, wolfie2.png in src/images)
+// Images (put aishhh.png, soultalk_app.png, trophy.jpeg, wolfie.png, wolfie2.png in src/images)
 const imgDir = path.join(src, 'images');
 for (const f of fs.existsSync(imgDir) ? fs.readdirSync(imgDir) : []) {
   fs.copyFileSync(path.join(imgDir, f), path.join(dist, 'images', f));

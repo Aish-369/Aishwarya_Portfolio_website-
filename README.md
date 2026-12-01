@@ -1,54 +1,62 @@
-# Aishwarya Pawar: Portfolio (deploy-ready)
+# Aishwarya Pawar — Portfolio
 
-Static site. Same design as your original; Tailwind is now built locally instead of loaded from the CDN,
-fonts are self-hosted, and security headers + privacy page are included.
+A static portfolio website. The existing visual design is intentionally preserved. Tailwind CSS is built locally, fonts are self-hosted, and deployment security headers are included.
 
-## 1. Build (once, on your computer)
+## Requirements
 
-Requires Node.js 18+.
+- Node.js 18 or newer
+- npm
+
+## Local development and verification
 
 ```bash
-npm install
-# put your 5 images in src/images/ first (see below)
-SITE_URL=https://your-domain.com npm run build      # Windows PowerShell: $env:SITE_URL="https://your-domain.com"; npm run build
+npm ci
+npm test
+npm run build
 ```
 
-`SITE_URL` is optional. With it you also get canonical/og:url tags and `sitemap.xml`.
-The result is the `dist/` folder: **that folder is the website**.
+To generate canonical URLs and a sitemap for the real production domain:
 
-### Images (required)
+```bash
+# macOS / Linux
+SITE_URL=https://your-domain.com npm run build
 
-Copy these into `src/images/` before building (names must match exactly):
+# Windows PowerShell
+$env:SITE_URL="https://your-domain.com"
+npm run build
+```
 
-`aishhh.png`, `soultlk_app.png`, `trophy.png`, `wolfie.png`, `wolfie2.png`
+The deployable website is generated in `dist/`. Do not edit generated files directly; update their source files under `src/` and rebuild.
 
-Tip: compress them (e.g. squoosh.app) so the page loads fast.
+## Source assets
 
-## 2. Contact form
+The checked-in image files in `src/images/` are:
 
-Open `src/js/main.js`, set `FORM_ENDPOINT` to your Formspree URL (free at formspree.io), then rebuild.
-Left empty, the form opens the visitor's email app with a prefilled message.
-If you use a different provider, add its origin to `connect-src` / `form-action` in the CSP
-(`src/index.html`, `src/privacy.html`, `src/static/_headers`, `src/static/vercel.json`).
+- `aishhh.png`
+- `soultalk_app.png`
+- `trophy.jpeg`
+- `wolfie.png`
+- `wolfie2.png`
 
-## 3. Deploy `dist/`
+The build copies the available images automatically. Keep filenames and references in sync when replacing assets.
 
-- **Netlify**: drag-and-drop the `dist/` folder (the `_headers` file is applied automatically).
-- **Vercel**: `cd dist && npx vercel --prod` (the `vercel.json` is applied automatically).
-- **GitHub Pages / Cloudflare Pages**: publish `dist/`. GitHub Pages can't set response headers, so only the CSP
-  `<meta>` tag applies there; Netlify, Vercel or Cloudflare Pages give the full header set.
+## Contact form
 
-## What was added (UI unchanged)
+The contact form currently uses a mail-app fallback. To enable hosted form delivery, configure `FORM_ENDPOINT` in `src/js/main.js` with your HTTPS Formspree endpoint. This requires creating/configuring the form with the provider; no endpoint or credentials are committed to this repository.
 
-- Tailwind CDN -> locally built, minified CSS (no runtime compile, no external scripts)
-- Google Fonts -> self-hosted woff2 (no visitor IP sent to Google)
-- Strict Content-Security-Policy, HSTS, nosniff, frame denial, referrer/permissions policies
-- `rel="noopener noreferrer"` on every external link
-- Contact form: validation, sanitising, length limits, honeypot, 30s cooldown, https-only endpoint, no storage/cookies
-- Email address assembled by JavaScript (not visible in the HTML source to scrapers)
-- `privacy.html`, `404.html`, favicon, robots.txt, meta description / Open Graph
+If a different provider is used, update the CSP `connect-src` and `form-action` directives in `src/index.html`, `src/privacy.html`, `src/static/_headers`, and `src/static/vercel.json`.
 
-## Optional
+## Deployment
 
-`privacy.html` is not linked from the page (to leave your design untouched). To link it, add this inside the
-footer's bottom row in `src/index.html`: `<a href="privacy.html" class="hover:text-white">Privacy</a>`.
+Build the site and publish the contents of `dist/`.
+
+- Netlify: publish `dist/`; its `_headers` file configures response headers.
+- Vercel: publish `dist/`; its `vercel.json` configures response headers.
+- GitHub Pages: publish `dist/`; GitHub Pages does not apply the custom response-header file, so only supported HTML meta policies apply.
+
+## Quality and security checks
+
+- `npm test` runs dependency-free Node.js checks for HTML anchors/IDs, local images, external-link safety, JavaScript syntax, contact form wiring, lockfile consistency, security headers, and build inputs.
+- GitHub Actions runs `npm ci`, `npm audit`, tests, and a production build for pushes and pull requests.
+- Dependabot checks npm and GitHub Actions dependencies weekly.
+- No frontend redesign, analytics, tracking scripts, or runtime framework has been introduced.

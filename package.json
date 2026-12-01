@@ -5,6 +5,8 @@
   "description": "Portfolio website of Aishwarya Pawar (static, no runtime dependencies)",
   "scripts": {
     "build": "node scripts/build.mjs && tailwindcss -c tailwind.config.js -i src/input.css -o dist/assets/css/style.css --minify",
+    "test": "node --test",
+    "check": "npm test && npm run build",
     "preview": "npx --yes serve dist"
   },
   "devDependencies": {

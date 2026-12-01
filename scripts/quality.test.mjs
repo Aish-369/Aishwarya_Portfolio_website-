@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const root = process.cwd();
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const pages = ['src/index.html', 'src/privacy.html', 'src/404.html'];
+
+test('all HTML pages have unique IDs and valid in-page links', () => {
+  for (const file of pages) {
+    const html = read(file);
+    const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+    assert.equal(new Set(ids).size, ids.length, file + ' contains duplicate IDs');
+    for (const [, target] of html.matchAll(/href=["']#([^"']*)["']/g)) {
+      if (target) assert.ok(ids.includes(target), file + ' links to missing #' + target);
+    }
+  }
+});
+
+test('all referenced local images exist in the source tree', () => {
+  const html = read('src/index.html') + read('src/privacy.html') + read('src/404.html');
+  for (const [, src] of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+    if (/^(https?:|data:)/i.test(src)) continue;
+    const file = src.startsWith('images/')
+      ? path.join(root, 'src', src)
+      : path.join(root, 'src', 'static', src);
+    assert.ok(fs.existsSync(file), 'Missing local image: ' + src);
+  }
+});
+
+test('new-tab external links use noopener protection', () => {
+  for (const file of pages) {
+    const html = read(file);
+    for (const match of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+      const tag = match[0];
+      const rel = tag.match(/rel=["']([^"']*)["']/i)?.[1]?.split(/\s+/) ?? [];
+      assert.ok(rel.includes('noopener'), file + ' has a target=_blank link without rel=noopener');
+    }
+  }
+});
+
+test('portfolio JavaScript parses without syntax errors', () => {
+  assert.doesNotThrow(() => new vm.Script(read('src/js/main.js')));
+});
+
+test('contact form fields match the JavaScript submission contract', () => {
+  const html = read('src/index.html');
+  const js = read('src/js/main.js');
+  for (const name of ['name', 'email', 'project', 'message', 'website']) {
+    assert.match(html, new RegExp("name=[\"']" + name + "[\"']"));
+    assert.ok(js.includes("fd.get('" + name + "')"), 'main.js must read ' + name);
+  }
+  assert.match(html, /id=["']form-status["']/);
+  assert.match(html, /aria-live=["']polite["']/);
+});
+
+test('package manifest and lockfile are in sync', () => {
+  const manifest = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.lockfileVersion, 3);
+  assert.equal(lock.name, manifest.name);
+  assert.equal(lock.version, manifest.version);
+  assert.deepEqual(lock.packages[''].devDependencies, manifest.devDependencies);
+});
+
+test('security headers include the expected baseline protections', () => {
+  const headers = read('src/static/_headers');
+  for (const header of [
+    'Content-Security-Policy:',
+    'Strict-Transport-Security:',
+    'X-Content-Type-Options: nosniff',
+    'X-Frame-Options: DENY',
+    'Referrer-Policy:',
+    'Permissions-Policy:'
+  ]) assert.ok(headers.includes(header), 'Missing security header: ' + header);
+});
+
+test('build inputs and self-hosted font packages are present', () => {
+  for (const file of [...pages, 'src/js/main.js', 'src/input.css', 'src/static/_headers', 'src/static/vercel.json']) {
+    assert.ok(fs.existsSync(path.join(root, file)), 'Missing build input: ' + file);
+  }
+  const manifest = JSON.parse(read('package.json'));
+  for (const name of Object.keys(manifest.devDependencies)) {
+    assert.ok(name.startsWith('@fontsource-variable/') || name === 'tailwindcss');
+  }
+});
