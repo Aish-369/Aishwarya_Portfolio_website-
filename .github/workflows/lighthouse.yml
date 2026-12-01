@@ -126,7 +126,7 @@ jobs:
                     item.resourceType ? 'resource: ' + item.resourceType : ''
                   ].filter(Boolean).join('; ');
                   detailRows.push('#### ' + device + ' — ' + audit.title);
-                  if (selector) detailRows.push('- Selector: `' + selector.replace(/\`/g, '') + '`');
+                  if (selector) detailRows.push('- Selector: `' + selector.replaceAll('`', '') + '`');
                   if (snippet) detailRows.push('- Element / detail: ' + snippet);
                   if (extras) detailRows.push('- ' + extras);
                   detailRows.push('');
