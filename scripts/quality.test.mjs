@@ -89,11 +89,11 @@ test('build inputs and self-hosted font packages are present', () => {
 
 test('portfolio images have alt text and lazy loading', () => {
   const html = read('src/index.html');
-  const tags = html.match(/<img\\b[^>]*>/gi) || [];
+  const tags = html.match(/<img[^>]*>/gi) || [];
   assert.ok(tags.length > 0, 'Expected portfolio images');
   for (const tag of tags) {
-    assert.match(tag, /\\balt=["'][^"']+["']/i, 'Every image needs alt text');
-    assert.match(tag, /\\bloading=["']lazy["']/i, 'Off-screen images should load lazily');
+    assert.match(tag, /alt=["'][^"']+["']/i, 'Every image needs alt text');
+    assert.match(tag, /loading=["']lazy["']/i, 'Off-screen images should load lazily');
   }
 });
 
