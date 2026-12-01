@@ -47,6 +47,24 @@ jobs:
           echo "Production did not deploy the commit being audited."
           exit 1
 
+      - name: Verify production image assets
+        run: |
+          for asset in aishhh.png soultalk_app.png trophy.jpeg wolfie.png wolfie2.png; do
+            url="$SITE_URL/images/$asset"
+            response="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code} %{content_type}' "$url")"
+            status="${response%% *}"
+            content_type="${response#* }"
+            if [ "$status" != "200" ]; then
+              echo "Image asset failed: $url (HTTP $status)"
+              exit 1
+            fi
+            case "$asset:$content_type" in
+              *.png:image/png*|*.jpeg:image/jpeg*) ;;
+              *) echo "Unexpected content type for $url: $content_type"; exit 1 ;;
+            esac
+            echo "Verified $url ($content_type)"
+          done
+
       - name: Run mobile Lighthouse audit
         run: |
           mkdir -p artifacts
