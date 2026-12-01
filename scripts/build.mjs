@@ -1,6 +1,7 @@
 // Builds the deploy-ready folder: dist/
 // Usage:  npm run build            (no canonical/sitemap)
-//         SITE_URL=https://your-domain.com npm run build   (adds canonical, og:url, sitemap.xml)
+//         SITE_URL=https://your-domain.com npm run build
+// Netlify production builds use its primary URL automatically.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
-const SITE = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+const netlifyProductionUrl = process.env.CONTEXT === 'production' ? process.env.URL : '';
+const SITE = (process.env.SITE_URL || netlifyProductionUrl || '').trim().replace(/\/+$/, '');
 
 if (SITE && !/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(SITE)) {
   console.error('SITE_URL must start with https:// (example: https://aishwarya.dev)');
@@ -68,7 +70,7 @@ for (const [pkg, file] of fonts) {
   fs.copyFileSync(from, path.join(dist, 'assets', 'fonts', file));
 }
 
-// sitemap only when the real domain is known
+// sitemap only when the real production domain is known
 if (SITE) {
   const lastmod = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(
