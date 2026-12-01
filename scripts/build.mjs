@@ -41,12 +41,17 @@ for (const page of ['index.html', 'privacy.html', '404.html']) {
 // JS
 fs.copyFileSync(path.join(src, 'js', 'main.js'), path.join(dist, 'assets', 'js', 'main.js'));
 
-// Images (put aishhh.png, soultalk_app.png, trophy.jpeg, wolfie.png, wolfie2.png in src/images)
+// Required visual assets: fail the build instead of silently deploying broken image paths.
 const imgDir = path.join(src, 'images');
-for (const f of fs.existsSync(imgDir) ? fs.readdirSync(imgDir) : []) {
-  fs.copyFileSync(path.join(imgDir, f), path.join(dist, 'images', f));
+const requiredImages = ['aishhh.png', 'soultalk_app.png', 'trophy.jpeg', 'wolfie.png', 'wolfie2.png'];
+for (const file of requiredImages) {
+  const source = path.join(imgDir, file);
+  if (!fs.existsSync(source) || !fs.statSync(source).isFile() || fs.statSync(source).size === 0) {
+    console.error(`Missing required portfolio image: src/images/${file}`);
+    process.exit(1);
+  }
+  fs.copyFileSync(source, path.join(dist, 'images', file));
 }
-
 // Static files (favicon, robots.txt, _headers, vercel.json)
 const staticDir = path.join(src, 'static');
 for (const f of fs.readdirSync(staticDir)) {
