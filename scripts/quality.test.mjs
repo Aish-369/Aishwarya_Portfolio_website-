@@ -102,3 +102,24 @@ test('privacy policy matches the current email-app contact flow', () => {
   assert.ok(privacy.includes("opens your device's email app"));
   assert.ok(privacy.includes('does not currently submit contact-form messages to a hosted form service'));
 });
+
+test('More projects section loads public repositories from the GitHub API', () => {
+  const html = read('src/index.html');
+  const js = read('src/js/main.js');
+  assert.match(html, /id=["']github-projects["']/);
+  assert.match(html, /id=["']github-project-status["']/);
+  assert.match(js, /api\\.github\\.com\\/users\\/Aish-369\\/repos\\?type=public/);
+  assert.match(js, /repo\\.visibility !== 'private'|type=public/);
+  assert.match(js, /repo\\.name !== 'Aishwarya_Portfolio_website-'/);
+  assert.match(js, /textContent = repo\\.name/);
+  assert.doesNotMatch(js, /innerHTML/);
+});
+
+test('GitHub API origin is allowed by every deployed Content Security Policy', () => {
+  const index = read('src/index.html');
+  const headers = read('src/static/_headers');
+  const vercel = read('src/static/vercel.json');
+  for (const [file, content] of [['index.html', index], ['_headers', headers], ['vercel.json', vercel]]) {
+    assert.ok(content.includes('https://api.github.com'), file + ' CSP must allow the read-only GitHub API');
+  }
+});
