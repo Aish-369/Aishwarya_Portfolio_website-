@@ -131,7 +131,7 @@
       if (!Array.isArray(repositories)) throw new Error('Unexpected GitHub response');
 
       const publicProjects = repositories
-        .filter((repo) => repo && repo.name !== 'Aishwarya_Portfolio_website-' && repo.archived !== true
+        .filter((repo) => repo && repo.name !== 'Aishwarya_Portfolio_website-' && repo.name !== 'SoulTalk---AI-Based-Mental-Health-Support-Chatbot' && repo.archived !== true
           && typeof repo.html_url === 'string' && repo.html_url.startsWith('https://github.com/Aish-369/'))
         .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
 
@@ -141,7 +141,7 @@
       });
 
       if (githubProjectStatus) {
-        githubProjectStatus.textContent = 'Showing ' + publicProjects.length + ' public GitHub repositories.';
+        githubProjectStatus.textContent = 'Showing ' + publicProjects.length + ' additional public GitHub projects.';
       }
       if (publicProjects.length === 0) {
         const empty = document.createElement('p');
