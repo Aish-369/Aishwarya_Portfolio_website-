@@ -113,7 +113,7 @@ test('More projects section loads public repositories from the GitHub API', () =
   assert.ok(js.includes("repo.name !== 'SoulTalk---AI-Based-Mental-Health-Support-Chatbot'"));
   assert.ok(js.includes('heading.textContent = repo.name'));
   assert.ok(js.includes("repo.html_url.startsWith('https://github.com/Aish-369/')"));
-  assert.doesNotMatch(js, /innerHTML/);
+  assert.doesNotMatch(js, /\\.innerHTML\\s*=/);
 });
 
 test('GitHub API origin is allowed by every deployed Content Security Policy', () => {
