@@ -110,6 +110,7 @@ test('More projects section loads public repositories from the GitHub API', () =
   assert.match(html, /id=["']github-project-status["']/);
   assert.ok(js.includes('https://api.github.com/users/Aish-369/repos?type=public'));
   assert.ok(js.includes("repo.name !== 'Aishwarya_Portfolio_website-'"));
+  assert.ok(js.includes("repo.name !== 'SoulTalk---AI-Based-Mental-Health-Support-Chatbot'"));
   assert.ok(js.includes('heading.textContent = repo.name'));
   assert.ok(js.includes("repo.html_url.startsWith('https://github.com/Aish-369/')"));
   assert.doesNotMatch(js, /innerHTML/);
