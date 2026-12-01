@@ -73,16 +73,18 @@ jobs:
             --output-path=artifacts/desktop.json \
             --quiet
 
-      - name: Add score summary
+      - name: Add score and audit findings summary
         if: always()
         run: |
           node <<'NODE'
           const fs = require('node:fs');
           const files = [['Mobile', 'artifacts/mobile.json'], ['Desktop', 'artifacts/desktop.json']];
-          const rows = [];
+          const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
+          const scoreRows = [];
+          const findingRows = [];
           for (const [device, file] of files) {
             if (!fs.existsSync(file)) {
-              rows.push('| ' + device + ' | Not available | — | — | — |');
+              scoreRows.push('| ' + device + ' | Not available | — | — | — |');
               continue;
             }
             const report = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -90,8 +92,21 @@ jobs:
               const value = report.categories?.[key]?.score;
               return Number.isFinite(value) ? Math.round(value * 100) : 'N/A';
             };
-            rows.push('| ' + device + ' | ' + score('performance') + ' | ' + score('accessibility') + ' | ' + score('best-practices') + ' | ' + score('seo') + ' |');
+            scoreRows.push('| ' + device + ' | ' + score('performance') + ' | ' + score('accessibility') + ' | ' + score('best-practices') + ' | ' + score('seo') + ' |');
+            for (const category of categories) {
+              const refs = report.categories?.[category]?.auditRefs || [];
+              for (const ref of refs) {
+                const audit = report.audits?.[ref.id];
+                if (!audit || audit.score === null || audit.score >= 1) continue;
+                const value = Math.round(audit.score * 100);
+                const description = (audit.description || '').replace(/\s+/g, ' ').slice(0, 220);
+                findingRows.push('| ' + device + ' | ' + category + ' | ' + audit.title + ' (' + value + '/100) | ' + (description || audit.id) + ' |');
+              }
+            }
           }
+          const findings = findingRows.length
+            ? ['| Device | Category | Audit | What Lighthouse reports |', '|---|---|---|---|', ...findingRows]
+            : ['No scored Lighthouse audits below 100 were reported.'];
           const summary = [
             '## Production Lighthouse audit',
             '',
@@ -99,7 +114,11 @@ jobs:
             '',
             '| Device | Performance | Accessibility | Best practices | SEO |',
             '|---|---:|---:|---:|---:|',
-            ...rows,
+            ...scoreRows,
+            '',
+            '### Audits needing attention',
+            '',
+            ...findings,
             '',
             'Full JSON reports are attached as workflow artifacts. Scores are diagnostic measurements, not a guarantee of flawless behavior on every device.'
           ].join('\n') + '\n';
