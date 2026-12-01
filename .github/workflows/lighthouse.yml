@@ -104,6 +104,37 @@ jobs:
               }
             }
           }
+          const detailRows = [];
+          for (const [device, file] of files) {
+            if (!fs.existsSync(file)) continue;
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const category of categories) {
+              const refs = report.categories?.[category]?.auditRefs || [];
+              for (const ref of refs) {
+                const audit = report.audits?.[ref.id];
+                if (!audit || audit.score === null || audit.score >= 1) continue;
+                const items = audit.details?.items || [];
+                for (const item of items.slice(0, 5)) {
+                  const node = item.node || {};
+                  const selector = node.selector || '';
+                  const snippet = (node.snippet || item.description || item.message || item.url || JSON.stringify(item)).replace(/\s+/g, ' ').slice(0, 280);
+                  const extras = [
+                    item.contrastRatio ? 'contrast ratio: ' + item.contrastRatio : '',
+                    item.foregroundColor ? 'foreground: ' + item.foregroundColor : '',
+                    item.backgroundColor ? 'background: ' + item.backgroundColor : '',
+                    item.issueType ? 'issue: ' + item.issueType : '',
+                    item.resourceType ? 'resource: ' + item.resourceType : ''
+                  ].filter(Boolean).join('; ');
+                  detailRows.push('#### ' + device + ' — ' + audit.title);
+                  if (selector) detailRows.push('- Selector: `' + selector.replace(/\`/g, '') + '`');
+                  if (snippet) detailRows.push('- Element / detail: ' + snippet);
+                  if (extras) detailRows.push('- ' + extras);
+                  detailRows.push('');
+                }
+              }
+            }
+          }
+          const detailOutput = detailRows.length ? detailRows : ['No detailed failing elements were returned by Lighthouse.'];
           const findings = findingRows.length
             ? ['| Device | Category | Audit | What Lighthouse reports |', '|---|---|---|---|', ...findingRows]
             : ['No scored Lighthouse audits below 100 were reported.'];
@@ -119,6 +150,10 @@ jobs:
             '### Audits needing attention',
             '',
             ...findings,
+            '',
+            '### Element-level details',
+            '',
+            ...detailOutput,
             '',
             'Full JSON reports are attached as workflow artifacts. Scores are diagnostic measurements, not a guarantee of flawless behavior on every device.'
           ].join('\n') + '\n';
