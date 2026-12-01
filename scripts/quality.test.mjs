@@ -11,7 +11,7 @@ const pages = ['src/index.html', 'src/privacy.html', 'src/404.html'];
 test('all HTML pages have unique IDs and valid in-page links', () => {
   for (const file of pages) {
     const html = read(file);
-    const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+    const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
     assert.equal(new Set(ids).size, ids.length, file + ' contains duplicate IDs');
     for (const [, target] of html.matchAll(/href=["']#([^"']*)["']/g)) {
       if (target) assert.ok(ids.includes(target), file + ' links to missing #' + target);
@@ -21,7 +21,7 @@ test('all HTML pages have unique IDs and valid in-page links', () => {
 
 test('all referenced local images exist in the source tree', () => {
   const html = read('src/index.html') + read('src/privacy.html') + read('src/404.html');
-  for (const [, src] of html.matchAll(/<img\\b[^>]*\\bsrc=["']([^"']+)["']/gi)) {
+  for (const [, src] of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
     if (/^(https?:|data:)/i.test(src)) continue;
     const file = src.startsWith('images/')
       ? path.join(root, 'src', src)
@@ -33,8 +33,8 @@ test('all referenced local images exist in the source tree', () => {
 test('new-tab external links use noopener protection', () => {
   for (const file of pages) {
     const html = read(file);
-    for (const [, tag] of html.matchAll(/<a\\b[^>]*target=["']_blank["'][^>]*>/gi)) {
-      const rel = tag.match(/rel=["']([^"']*)["']/i)?.[1]?.split(/\\s+/) ?? [];
+    for (const [, tag] of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+      const rel = tag.match(/rel=["']([^"']*)["']/i)?.[1]?.split(/\s+/) ?? [];
       assert.ok(rel.includes('noopener'), file + ' has a target=_blank link without rel=noopener');
     }
   }
@@ -48,7 +48,7 @@ test('contact form fields match the JavaScript submission contract', () => {
   const html = read('src/index.html');
   const js = read('src/js/main.js');
   for (const name of ['name', 'email', 'project', 'message', 'website']) {
-    assert.match(html, new RegExp('name=["']' + name + '["']'));
+    assert.match(html, new RegExp(\`name=["']\${name}["']\`));
     assert.ok(js.includes("fd.get('" + name + "')"), 'main.js must read ' + name);
   }
   assert.match(html, /id=["']form-status["']/);
