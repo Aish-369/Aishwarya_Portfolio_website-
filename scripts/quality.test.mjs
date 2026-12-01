@@ -23,11 +23,18 @@ test('all referenced local images exist in the source tree', () => {
   const html = read('src/index.html') + read('src/privacy.html') + read('src/404.html');
   for (const [, src] of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
     if (/^(https?:|data:)/i.test(src)) continue;
-    const file = src.startsWith('images/')
-      ? path.join(root, 'src', src)
+    const file = src.startsWith('/images/')
+      ? path.join(root, 'src', src.slice(1))
       : path.join(root, 'src', 'static', src);
     assert.ok(fs.existsSync(file), 'Missing local image: ' + src);
   }
+});
+
+test('Netlify publishes the production build output', () => {
+  const config = read('netlify.toml');
+  assert.match(config, /^\[build\]/m);
+  assert.match(config, /^command\s*=\s*["']npm run build["']/m);
+  assert.match(config, /^publish\s*=\s*["']dist["']/m);
 });
 
 test('new-tab external links use noopener protection', () => {
