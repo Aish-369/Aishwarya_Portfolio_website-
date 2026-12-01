@@ -33,7 +33,8 @@ test('all referenced local images exist in the source tree', () => {
 test('new-tab external links use noopener protection', () => {
   for (const file of pages) {
     const html = read(file);
-    for (const [, tag] of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+    for (const match of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+      const tag = match[0];
       const rel = tag.match(/rel=["']([^"']*)["']/i)?.[1]?.split(/\s+/) ?? [];
       assert.ok(rel.includes('noopener'), file + ' has a target=_blank link without rel=noopener');
     }
