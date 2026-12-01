@@ -97,6 +97,21 @@ test('portfolio images have alt text and lazy loading', () => {
   }
 });
 
+test('Lighthouse accessibility findings stay fixed without changing layout', () => {
+  const html = read('src/index.html');
+  assert.match(html, /aria-label=["']Aish["']/);
+  assert.match(html, /text-gray-600">University/);
+  assert.match(html, /text-gray-300 md:flex-row/);
+  assert.match(html, /text-gray-300 rotate-\[-2deg\]">made with curiosity/);
+});
+
+test('large portfolio images declare intrinsic dimensions', () => {
+  const html = read('src/index.html');
+  assert.match(html, /src=["']images\/aishhh\.png["'][^>]*width=["']1254["'][^>]*height=["']1254["']/);
+  assert.match(html, /src=["']images\/soultalk_app\.png["'][^>]*width=["']1149["'][^>]*height=["']1369["']/);
+  assert.match(html, /src=["']images\/trophy\.jpeg["'][^>]*width=["']1200["'][^>]*height=["']1600["']/);
+});
+
 test('privacy policy matches the current email-app contact flow', () => {
   const privacy = read('src/privacy.html');
   assert.ok(privacy.includes("opens your device's email app"));
