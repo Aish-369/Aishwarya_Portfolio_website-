@@ -86,3 +86,19 @@ test('build inputs and self-hosted font packages are present', () => {
     assert.ok(name.startsWith('@fontsource-variable/') || name === 'tailwindcss');
   }
 });
+
+test('portfolio images have alt text and lazy loading', () => {
+  const html = read('src/index.html');
+  const tags = html.match(/<img\\b[^>]*>/gi) || [];
+  assert.ok(tags.length > 0, 'Expected portfolio images');
+  for (const tag of tags) {
+    assert.match(tag, /\\balt=["'][^"']+["']/i, 'Every image needs alt text');
+    assert.match(tag, /\\bloading=["']lazy["']/i, 'Off-screen images should load lazily');
+  }
+});
+
+test('privacy policy matches the current email-app contact flow', () => {
+  const privacy = read('src/privacy.html');
+  assert.ok(privacy.includes("opens your device's email app"));
+  assert.ok(privacy.includes('does not currently submit contact-form messages to a hosted form service'));
+});
