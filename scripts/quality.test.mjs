@@ -33,8 +33,8 @@ test('all referenced local images exist in the source tree', () => {
 test('Netlify publishes the production build output', () => {
   const config = read('netlify.toml');
   assert.match(config, /^\[build\]/m);
-  assert.match(config, /^\\s*command\\s*=\\s*["']npm run build["']/m);
-  assert.match(config, /^\\s*publish\\s*=\\s*["']dist["']/m);
+  assert.match(config, /^\s*command\s*=\s*["']npm run build["']/m);
+  assert.match(config, /^\s*publish\s*=\s*["']dist["']/m);
 });
 
 test('new-tab external links use noopener protection', () => {
@@ -118,9 +118,9 @@ test('Lighthouse accessibility findings stay fixed without changing layout', () 
 
 test('large portfolio images declare intrinsic dimensions', () => {
   const html = read('src/index.html');
-  assert.match(html, /src=["']images\/aishhh\.png["'][^>]*width=["']1254["'][^>]*height=["']1254["']/);
-  assert.match(html, /src=["']images\/soultalk_app\.png["'][^>]*width=["']1149["'][^>]*height=["']1369["']/);
-  assert.match(html, /src=["']images\/trophy\.jpeg["'][^>]*width=["']1200["'][^>]*height=["']1600["']/);
+  assert.match(html, /src=["']\/images\/aishhh\.png["'][^>]*width=["']1254["'][^>]*height=["']1254["']/);
+  assert.match(html, /src=["']\/images\/soultalk_app\.png["'][^>]*width=["']1149["'][^>]*height=["']1369["']/);
+  assert.match(html, /src=["']\/images\/trophy\.jpeg["'][^>]*width=["']1200["'][^>]*height=["']1600["']/);
 });
 
 test('privacy policy matches the current email-app contact flow', () => {
