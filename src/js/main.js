@@ -65,6 +65,113 @@
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+
+  /* ------------------------------------------------------------------ */
+  /* Public GitHub projects                                               */
+  /* ------------------------------------------------------------------ */
+
+  const githubProjects = document.getElementById('github-projects');
+  const githubProjectStatus = document.getElementById('github-project-status');
+
+  const renderGithubProject = (repo, index) => {
+    const palettes = [
+      'bg-[#e6f6f2]',
+      'bg-[#e2f1ff]',
+      'bg-[#f0e8f5]',
+      'bg-[#fff4df]',
+      'bg-[#ffe5ef]',
+    ];
+    const card = document.createElement('article');
+    card.className = 'rounded-[24px] ' + palettes[index % palettes.length] + ' p-8 md:p-10 transition hover:-translate-y-2';
+
+    const label = document.createElement('p');
+    label.className = 'font-hand text-3xl text-[#754c6d]';
+    label.textContent = repo.language || 'GitHub project';
+
+    const heading = document.createElement('h3');
+    heading.className = 'mt-3 text-3xl font-bold text-[#182033]';
+    heading.textContent = repo.name;
+
+    const description = document.createElement('p');
+    description.className = 'mt-4 leading-7 text-gray-600';
+    description.textContent = repo.description || (repo.size === 0
+      ? 'This public repository is currently empty or has no tracked files.'
+      : 'Explore the source code, project structure and development history on GitHub.');
+
+    const tags = document.createElement('div');
+    tags.className = 'mt-6 flex flex-wrap gap-2';
+    const tagNames = [...new Set([repo.language, ...(Array.isArray(repo.topics) ? repo.topics : [])].filter(Boolean))].slice(0, 4);
+    tagNames.forEach((name) => {
+      const tag = document.createElement('span');
+      tag.className = 'rounded-full bg-white px-3 py-1.5 text-sm';
+      tag.textContent = name;
+      tags.appendChild(tag);
+    });
+
+    const link = document.createElement('a');
+    link.href = repo.html_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'mt-7 inline-block font-semibold text-[#754c6d] hover:underline';
+    link.textContent = 'View project on GitHub →';
+
+    card.append(label, heading, description, tags, link);
+    return card;
+  };
+
+  const loadGithubProjects = async () => {
+    if (!githubProjects) return;
+    try {
+      const response = await fetch('https://api.github.com/users/Aish-369/repos?type=public&sort=updated&direction=desc&per_page=100', {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'force-cache',
+      });
+      if (!response.ok) throw new Error('GitHub returned ' + response.status);
+      const repositories = await response.json();
+      if (!Array.isArray(repositories)) throw new Error('Unexpected GitHub response');
+
+      const publicProjects = repositories
+        .filter((repo) => repo && repo.name !== 'Aishwarya_Portfolio_website-' && repo.archived !== true
+          && typeof repo.html_url === 'string' && repo.html_url.startsWith('https://github.com/Aish-369/'))
+        .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+
+      githubProjects.replaceChildren();
+      publicProjects.forEach((repo, index) => {
+        githubProjects.appendChild(renderGithubProject(repo, index));
+      });
+
+      if (githubProjectStatus) {
+        githubProjectStatus.textContent = 'Showing ' + publicProjects.length + ' public GitHub repositories.';
+      }
+      if (publicProjects.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'rounded-[24px] bg-[#e6f6f2] p-8 leading-7 text-gray-600';
+        empty.textContent = 'No public repositories were found.';
+        githubProjects.appendChild(empty);
+      }
+    } catch (error) {
+      const message = document.createElement('article');
+      message.className = 'rounded-[24px] bg-[#e6f6f2] p-8 md:p-10';
+      const heading = document.createElement('h3');
+      heading.className = 'text-3xl font-bold text-[#182033]';
+      heading.textContent = 'Explore my GitHub';
+      const description = document.createElement('p');
+      description.className = 'mt-4 leading-7 text-gray-600';
+      description.textContent = 'Projects could not be loaded automatically right now. Visit my GitHub profile to see all public repositories.';
+      const link = document.createElement('a');
+      link.href = 'https://github.com/Aish-369?tab=repositories';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'mt-7 inline-block font-semibold text-[#754c6d] hover:underline';
+      link.textContent = 'View all repositories →';
+      message.append(heading, description, link);
+      githubProjects.replaceChildren(message);
+      if (githubProjectStatus) githubProjectStatus.textContent = 'Could not load GitHub projects. A profile link is available.';
+    }
+  };
+
+  loadGithubProjects();
+
   /* ------------------------------------------------------------------ */
   /* Contact form                                                        */
   /* ------------------------------------------------------------------ */
