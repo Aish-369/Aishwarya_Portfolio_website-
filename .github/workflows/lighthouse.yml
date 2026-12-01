@@ -1,0 +1,117 @@
+name: Lighthouse production audits
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-production
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Mobile and desktop Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: https://pawaraishwarya.netlify.app
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Wait for production website
+        run: |
+          for attempt in {1..18}; do
+            if curl --fail --silent --output /dev/null "$SITE_URL"; then
+              echo "Production site is responding."
+              exit 0
+            fi
+            echo "Site not ready yet (attempt $attempt/18)."
+            sleep 10
+          done
+          echo "Production site did not become reachable."
+          exit 1
+
+      - name: Run mobile Lighthouse audit
+        run: |
+          mkdir -p artifacts
+          npx --yes lighthouse@12.8.2 "$SITE_URL" \
+            --chrome-path="$(command -v chrome)" \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --form-factor=mobile \
+            --screenEmulation.mobile=true \
+            --screenEmulation.width=390 \
+            --screenEmulation.height=844 \
+            --screenEmulation.deviceScaleFactor=1 \
+            --output=json \
+            --output-path=artifacts/mobile.json \
+            --quiet
+
+      - name: Run desktop Lighthouse audit
+        run: |
+          npx --yes lighthouse@12.8.2 "$SITE_URL" \
+            --chrome-path="$(command -v chrome)" \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --preset=desktop \
+            --output=json \
+            --output-path=artifacts/desktop.json \
+            --quiet
+
+      - name: Add score summary
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const files = [['Mobile', 'artifacts/mobile.json'], ['Desktop', 'artifacts/desktop.json']];
+          const rows = [];
+          for (const [device, file] of files) {
+            if (!fs.existsSync(file)) {
+              rows.push('| ' + device + ' | Not available | — | — | — |');
+              continue;
+            }
+            const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const score = (key) => {
+              const value = report.categories?.[key]?.score;
+              return Number.isFinite(value) ? Math.round(value * 100) : 'N/A';
+            };
+            rows.push('| ' + device + ' | ' + score('performance') + ' | ' + score('accessibility') + ' | ' + score('best-practices') + ' | ' + score('seo') + ' |');
+          }
+          const summary = [
+            '## Production Lighthouse audit',
+            '',
+            'Target: ' + process.env.SITE_URL,
+            '',
+            '| Device | Performance | Accessibility | Best practices | SEO |',
+            '|---|---:|---:|---:|---:|',
+            ...rows,
+            '',
+            'Full JSON reports are attached as workflow artifacts. Scores are diagnostic measurements, not a guarantee of flawless behavior on every device.'
+          ].join('\n') + '\n';
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          console.log(summary);
+          NODE
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-production-reports
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
