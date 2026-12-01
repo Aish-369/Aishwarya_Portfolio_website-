@@ -43,5 +43,6 @@ jobs:
           test -s dist/404.html
           test -s dist/assets/css/style.css
           test -s dist/assets/js/main.js
-          test -s dist/sitemap.xml\n          test -s dist/build-info.txt
+          test -s dist/sitemap.xml
+          test -s dist/build-info.txt
           grep -F '<link rel="canonical" href="https://pawaraishwarya.netlify.app/">' dist/index.html
