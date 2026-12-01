@@ -116,6 +116,13 @@ test('More projects section loads public repositories from the GitHub API', () =
   assert.ok(!js.includes('.innerHTML ='));
 });
 
+test('Netlify production builds derive canonical metadata from the primary site URL', () => {
+  const build = read('scripts/build.mjs');
+  assert.match(build, /process\.env\.CONTEXT === 'production'/);
+  assert.match(build, /process\.env\.URL/);
+  assert.match(build, /process\.env\.SITE_URL/);
+});
+
 test('GitHub API origin is allowed by every deployed Content Security Policy', () => {
   const index = read('src/index.html');
   const headers = read('src/static/_headers');
